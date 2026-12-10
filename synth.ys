@@ -1,0 +1,17 @@
+# yosys synthesis + latch/structural checks for frame_delivery
+# Usage: yosys -s synth.ys
+read_verilog -sv rtl/frame_fifo.sv rtl/frame_arbiter.sv rtl/frame_delivery.sv
+hierarchy -top frame_delivery
+proc
+flatten
+check -assert
+# Generic synthesis (no target technology needed for the latch audit).
+synth -top frame_delivery
+check -assert
+# A latch-free design contains only flip-flop cells ($_DFF_*), never
+# transparent latches ($_DL*). Assert zero latch cells; the command fails
+# with a non-zero exit code if any latch was inferred.
+select -assert-count 0 t:$_DL*
+log "latch audit: 0 transparent-latch cells (flip-flops only)"
+stat
+write_json work/frame_delivery.json
